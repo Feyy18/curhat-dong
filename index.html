@@ -55,22 +55,51 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
   </div>
   <div id="listCurhat"><div class="empty">Loading curhatan...</div></div>
 </div>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyC_A7fzv85O0AlEQlLYZLvIbLVQZgtcOlE",
-  authDomain: "curhat-dong-4d107.firebaseapp.com",
-  databaseURL: "https://curhat-dong-4d107-default-rtdb.firebaseio.com",
-  projectId: "curhat-dong-4d107",
-  storageBucket: "curhat-dong-4d107.firebasestorage.app",
-  messagingSenderId: "308178490795",
-  appId: "1:308178490795:web:3810b052c408c8d9b3aeee"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+const DB = "https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats";
 let curhats = [];
 let filterAktif = 'Semua';
-db.ref('curhats').on('value', (snap)=>{
-  let data = snap.val() || {};
-  curhats = Object.entries(data).map((
+async function load(){
+  try{
+    let r = await fetch(DB + ".json");
+    let data = await r.json() || {};
+    curhats = Object.entries(data).map(([id, v])=>({id, ...v})).reverse();
+    tampilkan();
+  }catch(e){ document.getElementById('listCurhat').innerHTML = '<div class="empty">Gagal load, coba refresh! Error: '+e.message+'</div>'; }
+}
+async function kirimCurhat(){
+  let teks = document.getElementById('curhatInput').value.trim();
+  if(!teks) return alert('Curhatnya masih kosong!');
+  let kat = document.getElementById('kategori').value;
+  await fetch(DB + ".json", { method:"POST", body: JSON.stringify({ teks, kategori: kat, love: 0, waktu: new Date().toLocaleString('id-ID') }) });
+  document.getElementById('curhatInput').value = '';
+  alert('Terkirim! ✅');
+  load();
+}
+async function love(id, loveNow){
+  await fetch("https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats/"+id+"/love.json", { method:"PUT", body: JSON.stringify(loveNow+1) });
+  load();
+}
+function setFilter(f, btn){
+  filterAktif = f;
+  document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  tampilkan();
+}
+function tampilkan(){
+  let list = document.getElementById('listCurhat');
+  let tampil = curhats.filter(c=> filterAktif==='Semua' || c.kategori===filterAktif);
+  if(tampil.length===0){ list.innerHTML = '<div class="empty">Belum ada curhatan.<br>Jadi yang pertama curhat yuk!</div>'; return; }
+  list.innerHTML = tampil.map(c=>`
+    <div class="card">
+      <span class="tag">${c.kategori}</span>
+      <p>${c.teks.replace(/</g,'&lt;')}</p>
+      <div class="meta"><span>Anonim • ${c.waktu || ''}</span><button class="love-btn" onclick="love('${c.id}', ${c.love||0})">❤️ ${c.love||0}</button></div>
+    </div>
+  `).join('');
+}
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>
