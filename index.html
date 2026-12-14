@@ -22,8 +22,10 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
 .card { background:#1e1e32; border-radius:16px; padding:18px; margin-bottom:15px; border-left:4px solid #ff5e8a; }
 .card .tag { display:inline-block; background:#ff5e8a33; color:#ff8fab; padding:4px 10px; border-radius:20px; font-size:12px; margin-bottom:10px; }
 .card p { font-size:16px; line-height:1.5; margin-bottom:12px; white-space:pre-wrap; word-wrap:break-word; }
-.card .meta { display:flex; justify-content:space-between; align-items:center; color:#888; font-size:13px; }
-.love-btn { background:#2a2a45; border:none; color:white; padding:7px 14px; border-radius:20px; cursor:pointer; font-size:14px; }
+.card .meta { display:flex; justify-content:space-between; align-items:center; color:#888; font-size:13px; flex-wrap:wrap; gap:8px; }
+.react-wrap { display:flex; gap:6px; }
+.react-btn { background:#2a2a45; border:none; color:white; padding:7px 12px; border-radius:20px; cursor:pointer; font-size:14px; }
+.react-btn:active { transform:scale(0.9); background:#ff5e8a; }
 .empty { text-align:center; color:#888; padding:40px 10px; }
 </style>
 </head>
@@ -72,13 +74,13 @@ async function kirimCurhat(){
   let teks = document.getElementById('curhatInput').value.trim();
   if(!teks) return alert('Curhatnya masih kosong!');
   let kat = document.getElementById('kategori').value;
-  await fetch(DB + ".json", { method:"POST", body: JSON.stringify({ teks, kategori: kat, love: 0, waktu: new Date().toLocaleString('id-ID') }) });
+  await fetch(DB + ".json", { method:"POST", body: JSON.stringify({ teks, kategori: kat, love: 0, relate: 0, sedih: 0, peluk: 0, waktu: new Date().toLocaleString('id-ID') }) });
   document.getElementById('curhatInput').value = '';
   alert('Terkirim! ✅');
   load();
 }
-async function love(id, loveNow){
-  await fetch("https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats/"+id+"/love.json", { method:"PUT", body: JSON.stringify(loveNow+1) });
+async function react(id, type, now){
+  await fetch("https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats/"+id+"/"+type+".json", { method:"PUT", body: JSON.stringify(now+1) });
   load();
 }
 function setFilter(f, btn){
@@ -95,7 +97,13 @@ function tampilkan(){
     <div class="card">
       <span class="tag">${c.kategori}</span>
       <p>${c.teks.replace(/</g,'&lt;')}</p>
-      <div class="meta"><span>Anonim • ${c.waktu || ''}</span><button class="love-btn" onclick="love('${c.id}', ${c.love||0})">❤️ ${c.love||0}</button></div>
+      <div class="meta"><span>Anonim • ${c.waktu || ''}</span>
+      <div class="react-wrap">
+        <button class="react-btn" onclick="react('${c.id}', 'relate', ${c.relate||c.love||0})">❤️ ${c.relate||c.love||0}</button>
+        <button class="react-btn" onclick="react('${c.id}', 'sedih', ${c.sedih||0})">😢 ${c.sedih||0}</button>
+        <button class="react-btn" onclick="react('${c.id}', 'peluk', ${c.peluk||0})">🫂 ${c.peluk||0}</button>
+      </div>
+      </div>
     </div>
   `).join('');
 }
