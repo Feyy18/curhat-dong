@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CURHAT DONG! - Curhat Anonim</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+body { background:#0f0f1a; color:white; min-height:100vh; padding:20px; }
+.container { max-width:600px; margin:0 auto; }
+h1 { text-align:center; font-size:32px; margin:10px 0 5px; }
+h1 span { color:#ff5e8a; }
+.subtitle { text-align:center; color:#aaa; margin-bottom:25px; font-size:14px; }
+.box { background:#1e1e32; border-radius:16px; padding:20px; margin-bottom:20px; border:1px solid #333; }
+textarea { width:100%; height:100px; background:#2a2a45; border:none; border-radius:12px; padding:15px; color:white; font-size:16px; resize:none; outline:none; }
+textarea::placeholder { color:#888; }
+select { width:100%; background:#2a2a45; color:white; border:none; padding:12px; border-radius:10px; margin-top:12px; font-size:14px; outline:none; }
+.btn { width:100%; background:#ff5e8a; color:white; border:none; padding:15px; border-radius:12px; font-size:17px; font-weight:bold; margin-top:12px; cursor:pointer; }
+.btn:active { transform:scale(0.98); }
+.filter { display:flex; gap:10px; margin-bottom:15px; overflow-x:auto; }
+.filter button { background:#2a2a45; color:#ccc; border:none; padding:8px 16px; border-radius:20px; cursor:pointer; white-space:nowrap; }
+.filter button.active { background:#ff5e8a; color:white; }
+.card { background:#1e1e32; border-radius:16px; padding:18px; margin-bottom:15px; border-left:4px solid #ff5e8a; }
+.card .tag { display:inline-block; background:#ff5e8a33; color:#ff8fab; padding:4px 10px; border-radius:20px; font-size:12px; margin-bottom:10px; }
+.card p { font-size:16px; line-height:1.5; margin-bottom:12px; white-space:pre-wrap; word-wrap:break-word; }
+.card .meta { display:flex; justify-content:space-between; align-items:center; color:#888; font-size:13px; }
+.love-btn { background:#2a2a45; border:none; color:white; padding:7px 14px; border-radius:20px; cursor:pointer; font-size:14px; }
+.love-btn.loved { background:#ff5e8a; }
+.empty { text-align:center; color:#888; padding:40px 10px; }
+.share { text-align:center; margin-top:20px; }
+.share button { background:#25D366; color:white; border:none; padding:12px 20px; border-radius:10px; font-weight:bold; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>CURHAT <span>DONG!</span> 💬</h1>
+  <p class="subtitle">Curhat anonim, tanpa nama, tanpa dihakimi. Bebas!</p>
+
+  <div class="box">
+    <textarea id="curhatInput" placeholder="Tulis curhatan lu disini... Galau? Kesel? Kangen mantan? Tulis aja, gak ada yang tau ini siapa!"></textarea>
+    <select id="kategori">
+      <option value="💔 Galau">💔 Galau / Cinta</option>
+      <option value="😡 Kesel">😡 Kesel / Marah</option>
+      <option value="😂 Lucu">😂 Lucu / Kocak</option>
+      <option value="🤫 Rahasia">🤫 Rahasia</option>
+      <option value="😭 Sedih">😭 Sedih</option>
+      <option value="✨ Random">✨ Random</option>
+    </select>
+    <button class="btn" onclick="kirimCurhat()">KIRIM CURHATAN 🚀</button>
+  </div>
+
+  <div class="filter" id="filterBtns">
+    <button class="active" onclick="setFilter('Semua', this)">Semua</button>
+    <button onclick="setFilter('💔 Galau', this)">💔 Galau</button>
+    <button onclick="setFilter('😡 Kesel', this)">😡 Kesel</button>
+    <button onclick="setFilter('😂 Lucu', this)">😂 Lucu</button>
+    <button onclick="setFilter('🤫 Rahasia', this)">🤫 Rahasia</button>
+    <button onclick="setFilter('😭 Sedih', this)">😭 Sedih</button>
+    <button onclick="setFilter('✨ Random', this)">✨ Random</button>
+  </div>
+
+  <div id="listCurhat"></div>
+
+  <div class="share">
+    <button onclick="bagikan()">📲 Bagikan Web Ini Ke Temen</button>
+  </div>
+  <p style="text-align:center; color:#666; font-size:12px; margin-top:15px;">Dibuat oleh Ferry - 100% Anonim</p>
+</div>
+
+<script>
+let curhats = JSON.parse(localStorage.getItem('curhatDong') || '[]');
+let filterAktif = 'Semua';
+
+if(curhats.length === 0){
+  curhats = [
+    {teks:"Gue suka sama temen sekelas, tapi gak berani ngomong. Tiap hari cuma bisa liatin dari jauh. Gimana dong?", kategori:"💔 Galau", love:12, waktu:"Baru saja"},
+    {teks:"Baru aja dimarahin emak gara-gara nilai turun. Padahal udah belajar. Sedih banget sumpah.", kategori:"😭 Sedih", love:8, waktu:"Baru saja"},
+    {teks:"Ada yang sama gak? Kangen mantan tapi gengsi buat chat duluan. Akhirnya stalking doang tiap malem.", kategori:"🤫 Rahasia", love:25, waktu:"Baru saja"}
+  ];
+  simpan();
+}
+
+function simpan(){ localStorage.setItem('curhatDong', JSON.stringify(curhats)); }
+
+function kirimCurhat(){
+  let teks = document.getElementById('curhatInput').value.trim();
+  if(!teks){ alert('Curhatnya masih kosong! Tulis dulu dong!'); return; }
+  if(teks.length < 5){ alert('Kependekan! Ceritain lebih panjang dikit!'); return; }
+  let kat = document.getElementById('kategori').value;
+  curhats.unshift({teks:teks, kategori:kat, love:0, waktu:"Baru saja"});
+  simpan();
+  document.getElementById('curhatInput').value = '';
+  tampilkan();
+  alert('Curhatan lu udah terkirim! 100% Anonim, tenang aja! ✅');
+}
+
+function love(i){
+  curhats[i].love++;
+  simpan();
+  tampilkan();
+}
+
+function setFilter(f, btn){
+  filterAktif = f;
+  document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  tampilkan();
+}
+
+function tampilkan(){
+  let list = document.getElementById('listCurhat');
+  let tampil = curhats.map((c, idx)=>({...c, idx})).filter(c=> filterAktif==='Semua' || c.kategori===filterAktif);
+  if(tampil.length===0){
+    list.innerHTML = '<div class="empty">Belum ada curhatan di kategori ini.<br>Jadi yang pertama curhat yuk!</div>';
+    return;
+  }
+  list.innerHTML = tampil.map(c=>`
+    <div class="card">
+      <span class="tag">${c.kategori}</span>
+      <p>${c.teks.replace(/</g,'&lt;')}</p>
+      <div class="meta">
+        <span>Anonim • ${c.waktu}</span>
+        <button class="love-btn" onclick="love(${c.idx})">❤️ ${c.love}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function bagikan(){
+  let teks = "Curhat anonim yuk! Bebas curhat tanpa ketahuan siapa! 😭💬\n" + window.location.href;
+  if(navigator.share){ navigator.share({text:teks}); }
+  else { navigator.clipboard.writeText(teks); alert('Link udah ke-copy! Tinggal paste ke status WA!'); }
+}
+tampilkan();
+</script>
+</body>
+</html>
