@@ -23,10 +23,19 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
 .card .tag { display:inline-block; background:#ff5e8a33; color:#ff8fab; padding:4px 10px; border-radius:20px; font-size:12px; margin-bottom:10px; }
 .card p { font-size:16px; line-height:1.5; margin-bottom:12px; white-space:pre-wrap; word-wrap:break-word; }
 .card .meta { display:flex; justify-content:space-between; align-items:center; color:#888; font-size:13px; flex-wrap:wrap; gap:8px; }
-.react-wrap { display:flex; gap:6px; }
+.react-wrap { display:flex; gap:6px; flex-wrap:wrap; }
 .react-btn { background:#2a2a45; border:none; color:white; padding:7px 12px; border-radius:20px; cursor:pointer; font-size:14px; }
 .react-btn:active { transform:scale(0.9); background:#ff5e8a; }
 .empty { text-align:center; color:#888; padding:40px 10px; }
+.komen-btn { background:#2a2a45; border:none; color:#ff8fab; padding:7px 12px; border-radius:20px; cursor:pointer; font-size:14px; }
+.komen-area { margin-top:14px; border-top:1px solid #333; padding-top:12px; display:none; }
+.komen-area.open { display:block; }
+.komen-list { margin-bottom:10px; display:flex; flex-direction:column; gap:8px; }
+.komen-item { background:#2a2a45; padding:10px 12px; border-radius:12px; font-size:14px; line-height:1.4; }
+.komen-item b { color:#ff8fab; font-size:12px; display:block; margin-bottom:2px; }
+.komen-input-wrap { display:flex; gap:8px; }
+.komen-input { flex:1; background:#0f0f1a; border:1px solid #444; color:white; padding:10px 12px; border-radius:10px; outline:none; font-size:14px; }
+.komen-send { background:#ff5e8a; border:none; color:white; padding:10px 16px; border-radius:10px; cursor:pointer; font-weight:bold; }
 </style>
 </head>
 <body>
@@ -60,20 +69,15 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
 </div>
 <script>
 const DB = "https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats";
-
-// === NOTIF TELEGRAM - LU ISI TOKEN DOANG DI SINI ===
-const BOT_TOKEN = "9229881193:AAFAE9-lfnh5Lr2F4OlfPDKovVk2eQi5-4E";
+const BOT_TOKEN = "ISI_TOKEN_LU_DISINI";
 const CHAT_ID = "6125437528";
 
-function kirimNotifTelegram(teks, kat) {
+function kirimNotifTelegram(pesan) {
   if (BOT_TOKEN === "ISI_TOKEN_LU_DISINI") return;
   fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: CHAT_ID,
-      text: "💔 ADA CURHATAN BARU NIH!\n\nKategori: " + kat + "\nIsi: " + teks + "\n\nCek web lu sekarang!"
-    })
+    body: JSON.stringify({ chat_id: CHAT_ID, text: pesan })
   }).catch(()=>{});
 }
 
@@ -92,7 +96,7 @@ async function kirimCurhat(){
   if(!teks) return alert('Curhatnya masih kosong!');
   let kat = document.getElementById('kategori').value;
   await fetch(DB + ".json", { method:"POST", body: JSON.stringify({ teks, kategori: kat, love: 0, relate: 0, sedih: 0, peluk: 0, waktu: new Date().toLocaleString('id-ID') }) });
-  kirimNotifTelegram(teks, kat);
+  kirimNotifTelegram("💔 ADA CURHATAN BARU NIH!\n\nKategori: " + kat + "\nIsi: " + teks + "\n\nCek web lu sekarang!");
   document.getElementById('curhatInput').value = '';
   alert('Terkirim! ✅');
   load();
@@ -101,32 +105,60 @@ async function react(id, type, now){
   await fetch("https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats/"+id+"/"+type+".json", { method:"PUT", body: JSON.stringify(now+1) });
   load();
 }
+function toggleKomen(id){
+  let el = document.getElementById('komen-'+id);
+  el.classList.toggle('open');
+}
+async function kirimKomen(id, curhatTeks){
+  let input = document.getElementById('input-komen-'+id);
+  let teks = input.value.trim();
+  if(!teks) return alert('Komennya masih kosong!');
+  await fetch(DB + "/" + id + "/komentar.json", { method:"POST", body: JSON.stringify({ teks, waktu: new Date().toLocaleString('id-ID') }) });
+  kirimNotifTelegram("💬 ADA KOMEN BARU NIH!\n\nDi curhatan: " + (curhatTeks||'').substring(0,100) + "\nKomennya: " + teks);
+  input.value = '';
+  load();
+  setTimeout(()=>{ let el = document.getElementById('komen-'+id); if(el) el.classList.add('open'); }, 500);
+}
 function setFilter(f, btn){
   filterAktif = f;
   document.querySelectorAll('.filter button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   tampilkan();
 }
+function escapeHtml(s){ return (s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function tampilkan(){
   let list = document.getElementById('listCurhat');
   let tampil = curhats.filter(c=> filterAktif==='Semua' || c.kategori===filterAktif);
   if(tampil.length===0){ list.innerHTML = '<div class="empty">Belum ada curhatan.<br>Jadi yang pertama curhat yuk!</div>'; return; }
-  list.innerHTML = tampil.map(c=>`
+  list.innerHTML = tampil.map(c=>{
+    let komens = c.komentar ? Object.values(c.komentar) : [];
+    let jmlKomen = komens.length;
+    let komenHtml = komens.map(k=>`<div class="komen-item"><b>Anonim • ${k.waktu||''}</b>${escapeHtml(k.teks)}</div>`).join('');
+    let safeTeks = escapeHtml(c.teks).replace(/'/g, "\\'");
+    return `
     <div class="card">
       <span class="tag">${c.kategori}</span>
-      <p>${c.teks.replace(/</g,'&lt;')}</p>
+      <p>${escapeHtml(c.teks)}</p>
       <div class="meta"><span>Anonim • ${c.waktu || ''}</span>
       <div class="react-wrap">
         <button class="react-btn" onclick="react('${c.id}', 'relate', ${c.relate||c.love||0})">❤️ ${c.relate||c.love||0}</button>
         <button class="react-btn" onclick="react('${c.id}', 'sedih', ${c.sedih||0})">😢 ${c.sedih||0}</button>
         <button class="react-btn" onclick="react('${c.id}', 'peluk', ${c.peluk||0})">🫂 ${c.peluk||0}</button>
+        <button class="komen-btn" onclick="toggleKomen('${c.id}')">💬 ${jmlKomen} Komen</button>
       </div>
       </div>
-    </div>
-  `).join('');
+      <div class="komen-area" id="komen-${c.id}">
+        <div class="komen-list">${komenHtml || '<div style="color:#888;font-size:13px;margin-bottom:8px;">Belum ada komen. Jadi yang pertama komen yuk!</div>'}</div>
+        <div class="komen-input-wrap">
+          <input class="komen-input" id="input-komen-${c.id}" placeholder="Tulis komen anonim..." onkeydown="if(event.key==='Enter') kirimKomen('${c.id}', '${safeTeks}')">
+          <button class="komen-send" onclick="kirimKomen('${c.id}', '${safeTeks}')">Kirim</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
 }
 load();
-setInterval(load, 3000);
+setInterval(load, 5000);
 </script>
 </body>
 </html>
