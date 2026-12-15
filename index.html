@@ -71,7 +71,6 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
 const DB = "https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats";
 const BOT_TOKEN = "9229881193:AAFAE9-lfnh5Lr2F4OlfPDKovVk2eQi5-4E";
 const CHAT_ID = "6125437528";
-
 function kirimNotifTelegram(pesan) {
   if (BOT_TOKEN === "ISI_TOKEN_LU_DISINI") return;
   fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -80,9 +79,9 @@ function kirimNotifTelegram(pesan) {
     body: JSON.stringify({ chat_id: CHAT_ID, text: pesan })
   }).catch(()=>{});
 }
-
 let curhats = [];
 let filterAktif = 'Semua';
+let komenTerbuka = new Set();
 async function load(){
   try{
     let r = await fetch(DB + ".json");
@@ -108,6 +107,8 @@ async function react(id, type, now){
 function toggleKomen(id){
   let el = document.getElementById('komen-'+id);
   el.classList.toggle('open');
+  if(el.classList.contains('open')) komenTerbuka.add(id);
+  else komenTerbuka.delete(id);
 }
 async function kirimKomen(id, curhatTeks){
   let input = document.getElementById('input-komen-'+id);
@@ -116,8 +117,8 @@ async function kirimKomen(id, curhatTeks){
   await fetch(DB + "/" + id + "/komentar.json", { method:"POST", body: JSON.stringify({ teks, waktu: new Date().toLocaleString('id-ID') }) });
   kirimNotifTelegram("💬 ADA KOMEN BARU NIH!\n\nDi curhatan: " + (curhatTeks||'').substring(0,100) + "\nKomennya: " + teks);
   input.value = '';
+  komenTerbuka.add(id);
   load();
-  setTimeout(()=>{ let el = document.getElementById('komen-'+id); if(el) el.classList.add('open'); }, 500);
 }
 function setFilter(f, btn){
   filterAktif = f;
@@ -135,6 +136,7 @@ function tampilkan(){
     let jmlKomen = komens.length;
     let komenHtml = komens.map(k=>`<div class="komen-item"><b>Anonim • ${k.waktu||''}</b>${escapeHtml(k.teks)}</div>`).join('');
     let safeTeks = escapeHtml(c.teks).replace(/'/g, "\\'");
+    let isOpen = komenTerbuka.has(c.id) ? 'open' : '';
     return `
     <div class="card">
       <span class="tag">${c.kategori}</span>
@@ -147,7 +149,7 @@ function tampilkan(){
         <button class="komen-btn" onclick="toggleKomen('${c.id}')">💬 ${jmlKomen} Komen</button>
       </div>
       </div>
-      <div class="komen-area" id="komen-${c.id}">
+      <div class="komen-area ${isOpen}" id="komen-${c.id}">
         <div class="komen-list">${komenHtml || '<div style="color:#888;font-size:13px;margin-bottom:8px;">Belum ada komen. Jadi yang pertama komen yuk!</div>'}</div>
         <div class="komen-input-wrap">
           <input class="komen-input" id="input-komen-${c.id}" placeholder="Tulis komen anonim..." onkeydown="if(event.key==='Enter') kirimKomen('${c.id}', '${safeTeks}')">
@@ -158,7 +160,13 @@ function tampilkan(){
   }).join('');
 }
 load();
-setInterval(load, 5000);
+setInterval(()=>{
+  if(document.activeElement && document.activeElement.classList.contains('komen-input')) return;
+  document.querySelectorAll('.komen-area.open').forEach(el=>{
+    komenTerbuka.add(el.id.replace('komen-',''));
+  });
+  load();
+}, 5000);
 </script>
 </body>
 </html>
