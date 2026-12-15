@@ -60,6 +60,23 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
 </div>
 <script>
 const DB = "https://curhat-dong-4d107-default-rtdb.firebaseio.com/curhats";
+
+// === NOTIF TELEGRAM - LU ISI TOKEN DOANG DI SINI ===
+const BOT_TOKEN = "9229881193:AAFAE9-lfnh5Lr2F4OlfPDKovVk2eQi5-4E";
+const CHAT_ID = "6125437528";
+
+function kirimNotifTelegram(teks, kat) {
+  if (BOT_TOKEN === "9229881193:AAFAE9-lfnh5Lr2F4OlfPDKovVk2eQi5-4E") return;
+  fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: CHAT_ID,
+      text: "💔 ADA CURHATAN BARU NIH!\n\nKategori: " + kat + "\nIsi: " + teks + "\n\nCek web lu sekarang!"
+    })
+  }).catch(()=>{});
+}
+
 let curhats = [];
 let filterAktif = 'Semua';
 async function load(){
@@ -75,6 +92,7 @@ async function kirimCurhat(){
   if(!teks) return alert('Curhatnya masih kosong!');
   let kat = document.getElementById('kategori').value;
   await fetch(DB + ".json", { method:"POST", body: JSON.stringify({ teks, kategori: kat, love: 0, relate: 0, sedih: 0, peluk: 0, waktu: new Date().toLocaleString('id-ID') }) });
+  kirimNotifTelegram(teks, kat);
   document.getElementById('curhatInput').value = '';
   alert('Terkirim! ✅');
   load();
