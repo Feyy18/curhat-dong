@@ -28,6 +28,19 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
 .card .meta { display:flex; justify-content:space-between; align-items:center; color:#888; font-size:13px; }
 .love-btn { background:#2a2a45; border:none; color:white; padding:7px 14px; border-radius:20px; cursor:pointer; font-size:14px; }
 .love-btn.loved { background:#ff5e8a; }
+.actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.action-btn { background:#2a2a45; border:none; color:#ccc; padding:7px 12px; border-radius:20px; cursor:pointer; font-size:13px; }
+.action-btn.active { background:#ff5e8a; color:white; }
+.react-row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.react-btn { background:#2a2a45; border:none; color:white; padding:6px 10px; border-radius:20px; cursor:pointer; font-size:14px; }
+.react-btn.active { background:#ff5e8a; }
+.comments { margin-top:12px; border-top:1px solid #333; padding-top:10px; display:none; }
+.comments.open { display:block; }
+.comment-item { background:#2a2a45; border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:14px; }
+.comment-item small { color:#888; display:block; margin-top:4px; font-size:11px; }
+.comment-input-row { display:flex; gap:8px; margin-top:8px; }
+.comment-input-row input { flex:1; background:#2a2a45; border:none; border-radius:20px; padding:10px 14px; color:white; outline:none; font-size:14px; }
+.comment-input-row button { background:#ff5e8a; border:none; color:white; padding:10px 14px; border-radius:20px; font-weight:bold; cursor:pointer; }
 .empty { text-align:center; color:#888; padding:40px 10px; }
 .share { text-align:center; margin-top:20px; }
 .share button { background:#25D366; color:white; border:none; padding:12px 20px; border-radius:10px; font-weight:bold; cursor:pointer; }
@@ -38,7 +51,6 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
   <h1>CURHAT <span>DONG!</span> 💬</h1>
   <p class="subtitle">Curhat anonim, tanpa nama, tanpa dihakimi.</p>
   <div class="live">🟢 LIVE - Semua orang bisa liat curhatan lu!</div>
-
   <div class="box">
     <textarea id="curhatInput" placeholder="Tulis curhatan lu disini... Galau? Kesel? Kangen mantan? Tulis aja, gak ada yang tau ini siapa!"></textarea>
     <select id="kategori">
@@ -51,7 +63,6 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
     </select>
     <button class="btn" id="kirimBtn" onclick="kirimCurhat()">KIRIM CURHATAN 🚀</button>
   </div>
-
   <div class="filter" id="filterBtns">
     <button class="active" onclick="setFilter('Semua', this)">Semua</button>
     <button onclick="setFilter('💔 Galau', this)">💔 Galau</button>
@@ -61,15 +72,10 @@ select { width:100%; background:#2a2a45; color:white; border:none; padding:12px;
     <button onclick="setFilter('😭 Sedih', this)">😭 Sedih</button>
     <button onclick="setFilter('✨ Random', this)">✨ Random</button>
   </div>
-
   <div id="listCurhat"><div class="empty">Loading curhatan...</div></div>
-
-  <div class="share">
-    <button onclick="bagikan()">📲 Bagikan Web Ini Ke Temen</button>
-  </div>
+  <div class="share"><button onclick="bagikan()">📲 Bagikan Web Ini Ke Temen</button></div>
   <p style="text-align:center; color:#888; font-size:13px; margin-top:15px; margin-bottom:30px;">dibuat oleh feyy.prnma - Cicurug</p>
 </div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -84,37 +90,24 @@ const firebaseConfig = {
   appId: "1:308178490795:web:f3dbae77c2bbedf9b3aeee",
   measurementId: "G-DWLWGYBY1R"
 };
-
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
 const refCurhats = db.ref('curhats');
-
 let curhats = [];
 let filterAktif = 'Semua';
 let sudahLogin = false;
-
 auth.signInAnonymously().catch((e) => {
   document.getElementById('listCurhat').innerHTML = '<div class="empty">Gagal login anonim, coba refresh! Error: ' + e.message + '</div>';
 });
-
-auth.onAuthStateChanged((user) => {
-  if (user) {
-    sudahLogin = true;
-    load();
-  }
-});
-
+auth.onAuthStateChanged((user) => { if(user){ sudahLogin=true; load(); } });
 function load(){
   refCurhats.on('value', (snap) => {
     let data = snap.val() || {};
     curhats = Object.entries(data).map(([id, v]) => ({id, ...v})).reverse();
     tampilkan();
-  }, (e) => {
-    document.getElementById('listCurhat').innerHTML = '<div class="empty">Gagal load, coba refresh! Error: ' + e.message + '</div>';
   });
 }
-
 async function kirimCurhat(){
   let teks = document.getElementById('curhatInput').value.trim();
   if(!teks){ alert('Curhatnya masih kosong! Tulis dulu dong!'); return; }
@@ -122,59 +115,74 @@ async function kirimCurhat(){
   if(!sudahLogin){ alert('Lagi nyambung... coba lagi 2 detik ya!'); return; }
   let kat = document.getElementById('kategori').value;
   let btn = document.getElementById('kirimBtn');
-  btn.disabled = true;
-  btn.innerText = 'MENGIRIM...';
+  btn.disabled = true; btn.innerText = 'MENGIRIM...';
   try {
-    await refCurhats.push({ teks: teks, kategori: kat, love: 0, waktu: new Date().toLocaleString('id-ID') });
+    await refCurhats.push({ teks: teks, kategori: kat, love: 0, waktu: new Date().toLocaleString('id-ID'), reactions: {}, comments: {} });
     document.getElementById('curhatInput').value = '';
     alert('Curhatan lu udah terkirim! 100% Anonim, tenang aja! ✅');
-  } catch(e) {
-    alert('Gagal kirim: ' + e.message);
-  }
-  btn.disabled = false;
-  btn.innerText = 'KIRIM CURHATAN 🚀';
+  } catch(e){ alert('Gagal kirim: ' + e.message); }
+  btn.disabled = false; btn.innerText = 'KIRIM CURHATAN 🚀';
 }
-
-function love(id, loveNow){
+function love(id){
   let loved = JSON.parse(localStorage.getItem('lovedCurhat') || '[]');
-  if(loved.includes(id)){
-    alert('Udah lu love ini! ❤️');
-    return;
-  }
-  refCurhats.child(id).child('love').transaction((current) => {
-    return (current || 0) + 1;
-  });
-  loved.push(id);
-  localStorage.setItem('lovedCurhat', JSON.stringify(loved));
+  if(loved.includes(id)){ alert('Udah lu love ini! ❤️'); return; }
+  refCurhats.child(id).child('love').transaction((c) => (c || 0) + 1);
+  loved.push(id); localStorage.setItem('lovedCurhat', JSON.stringify(loved));
 }
-
+function react(id, emoji){
+  let key = 'react_' + id + '_' + emoji;
+  if(localStorage.getItem(key)){ alert('Udah lu kasih ' + emoji + ' ini!'); return; }
+  refCurhats.child(id).child('reactions').child(emoji).transaction((c) => (c || 0) + 1);
+  localStorage.setItem(key, '1');
+}
+function toggleKomen(id){
+  let el = document.getElementById('komen-' + id);
+  if(el) el.classList.toggle('open');
+}
+async function kirimKomen(id){
+  let input = document.getElementById('input-komen-' + id);
+  let teks = input.value.trim();
+  if(!teks){ alert('Komennya kosong!'); return; }
+  if(!sudahLogin){ alert('Lagi nyambung...'); return; }
+  await refCurhats.child(id).child('comments').push({ teks: teks, waktu: new Date().toLocaleString('id-ID') });
+  input.value = '';
+}
 function setFilter(f, btn){
   filterAktif = f;
   document.querySelectorAll('.filter button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   tampilkan();
 }
-
 function tampilkan(){
   let list = document.getElementById('listCurhat');
   let tampil = curhats.filter(c => filterAktif === 'Semua' || c.kategori === filterAktif);
-  if(tampil.length === 0){
-    list.innerHTML = '<div class="empty">Belum ada curhatan di kategori ini.<br>Jadi yang pertama curhat yuk!</div>';
-    return;
-  }
+  if(tampil.length === 0){ list.innerHTML = '<div class="empty">Belum ada curhatan di kategori ini.<br>Jadi yang pertama curhat yuk!</div>'; return; }
   let loved = JSON.parse(localStorage.getItem('lovedCurhat') || '[]');
-  list.innerHTML = tampil.map(c => `
+  list.innerHTML = tampil.map(c => {
+    let reacts = c.reactions || {};
+    let comments = c.comments ? Object.values(c.comments) : [];
+    let commentsHtml = comments.map(cm => `<div class="comment-item">${String(cm.teks||'').replace(/</g,'&lt;')}<small>Anonim • ${cm.waktu||''}</small></div>`).join('');
+    return `
     <div class="card">
       <span class="tag">${c.kategori}</span>
       <p>${String(c.teks || '').replace(/</g,'&lt;')}</p>
-      <div class="meta">
-        <span>Anonim • ${c.waktu || ''}</span>
-        <button class="love-btn ${loved.includes(c.id) ? 'loved' : ''}" onclick="love('${c.id}', ${c.love || 0})">❤️ ${c.love || 0}</button>
+      <div class="meta"><span>Anonim • ${c.waktu || ''}</span><button class="love-btn ${loved.includes(c.id) ? 'loved' : ''}" onclick="love('${c.id}')">❤️ ${c.love || 0}</button></div>
+      <div class="react-row">
+        <button class="react-btn" onclick="react('${c.id}', '❤️')">❤️ ${reacts['❤️'] || 0}</button>
+        <button class="react-btn" onclick="react('${c.id}', '😂')">😂 ${reacts['😂'] || 0}</button>
+        <button class="react-btn" onclick="react('${c.id}', '😭')">😭 ${reacts['😭'] || 0}</button>
+        <button class="react-btn" onclick="react('${c.id}', '😡')">😡 ${reacts['😡'] || 0}</button>
+        <button class="react-btn" onclick="react('${c.id}', '😮')">😮 ${reacts['😮'] || 0}</button>
+        <button class="react-btn" onclick="react('${c.id}', '🙏')">🙏 ${reacts['🙏'] || 0}</button>
       </div>
-    </div>
-  `).join('');
+      <div class="actions"><button class="action-btn" onclick="toggleKomen('${c.id}')">💬 Komen (${comments.length})</button></div>
+      <div class="comments" id="komen-${c.id}">
+        ${commentsHtml || '<div style="color:#888; font-size:13px; margin-bottom:8px;">Belum ada komen, jadi yang pertama komen!</div>'}
+        <div class="comment-input-row"><input id="input-komen-${c.id}" placeholder="Tulis komen anonim..."><button onclick="kirimKomen('${c.id}')">Kirim</button></div>
+      </div>
+    </div>`;
+  }).join('');
 }
-
 function bagikan(){
   let teks = "Curhat anonim yuk! Bebas curhat tanpa ketahuan siapa! 😭💬\n" + window.location.href;
   if(navigator.share){ navigator.share({text: teks}); }
